@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tutorial Interactivo: TestRunner.java (POO · Universidad NUR)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --surface: #162032;
+      --border: #334155;
+      --fg: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --primary-fg: #082f49;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --error: #ef4444;
+      --code-bg: #0b1220;
+    }
+    body.light {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --surface: #f8fafc;
+      --border: #cbd5e1;
+      --fg: #0f172a;
+      --muted: #475569;
+      --primary: #0284c7;
+      --primary-fg: #ffffff;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+      --code-bg: #f8fafc;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      line-height: 1.5;
+      padding: 20px;
+      transition: background 0.25s, color 0.25s;
+    }
+    .container { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+    .header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+    .badges { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+    .badge { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+    .badge-primary { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+    h1 { font-size: 20px; font-weight: 800; }
+    h2 { font-size: 15px; font-weight: 700; }
+    h3 { font-size: 14px; font-weight: 700; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .mono { font-family: "Cascadia Code", Consolas, "Fira Code", monospace; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button, select {
+      font-family: inherit; font-size: 13px; font-weight: 600;
+      border-radius: 9px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--fg);
+      padding: 8px 13px; cursor: pointer; transition: 0.18s;
+    }
+    button:hover:not(:disabled) { opacity: 0.88; transform: translateY(-1px); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .control-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    label.toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; user-select: none; }
+    label.toggle input { width: 16px; height: 16px; accent-color: var(--primary); }
+
+    /* Flujo animado */
+    .flow-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; margin-top: 12px; }
+    .flow-node {
+      text-align: left; padding: 10px 12px; border-radius: 10px;
+      background: var(--surface); border: 1.5px solid var(--border);
+      display: flex; flex-direction: column; gap: 3px;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.5); }
+      70% { box-shadow: 0 0 0 9px rgba(56, 189, 248, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+    }
+    .node-active { border-color: var(--primary); animation: pulse 1.4s infinite; background: rgba(56, 189, 248, 0.14); }
+    .node-done { border-color: var(--success); background: rgba(34, 197, 94, 0.1); }
+    .node-skip { border-color: var(--warning); background: rgba(245, 158, 11, 0.1); }
+    .node-fail { border-color: var(--error); background: rgba(239, 68, 68, 0.12); }
+
+    /* Split principal */
+    .split { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; }
+    @media (max-width: 960px) { .split { grid-template-columns: 1fr; } }
+    .panel-header {
+      padding: 10px 14px; border-bottom: 1px solid var(--border);
+      background: var(--surface); display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; font-weight: 700;
+    }
+    .code-wrap { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+    .code-body {
+      background: var(--code-bg); padding: 10px 6px;
+      font-size: 12.5px; overflow-y: auto; max-height: 510px;
+    }
+    .code-line { display: flex; gap: 12px; padding: 2px 10px; border-left: 3px solid transparent; white-space: pre; }
+    .code-line.active { background: rgba(56, 189, 248, 0.18); border-left-color: var(--primary); font-weight: 700; }
+    .ln { width: 26px; text-align: right; color: var(--muted); user-select: none; flex-shrink: 0; }
+
+    .right-col { display: flex; flex-direction: column; gap: 14px; }
+    .mem-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    .mem-box { background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 10px; font-size: 12.5px; }
+    .counters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; text-align: center; }
+    .counter-card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
+    .counter-num { font-size: 20px; font-weight: 800; }
+    .bar-track { height: 9px; border-radius: 999px; background: var(--card); border: 1px solid var(--border); overflow: hidden; display: flex; margin-top: 10px; }
+    .bar-pass { background: var(--success); transition: width 0.35s ease; }
+    .bar-fail { background: var(--error); transition: width 0.35s ease; }
+
+    .console-body {
+      background: var(--code-bg); padding: 12px; font-size: 12px;
+      max-height: 175px; overflow-y: auto; white-space: pre-wrap;
+    }
+    .c-pass { color: var(--success); }
+    .c-fail { color: var(--error); }
+    .c-skip { color: var(--warning); }
+    .c-head { color: var(--primary); font-weight: 700; margin-top: 4px; }
+
+    .concepts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+    .concept-code { background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 12px; overflow-x: auto; margin: 10px 0; }
+    .quiz-item { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+    .quiz-opt { text-align: left; width: 100%; font-weight: 500; background: var(--card); }
+    .quiz-fb { font-size: 12.5px; padding: 10px; border-radius: 8px; background: var(--card); border: 1px solid var(--border); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="card header">
+      <div>
+        <div class="badges">
+          <span class="badge badge-primary">Java 17 · POO</span>
+          <span class="badge mono">TestRunner.java</span>
+          <span class="badge">Sin videos externos · 100% Offline</span>
+        </div>
+        <h1>Tutorial Interactivo Animado: TestRunner.java</h1>
+        <p class="muted">Simula paso a paso el flujo de ejecución, inspecciona la memoria en vivo y domina la lógica del ejecutor de pruebas.</p>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn btn-primary" data-tab="simulador">1. Simulador Animado</button>
+        <button class="tab-btn" data-tab="conceptos">2. Desglose POO</button>
+        <button class="tab-btn" data-tab="quiz">3. Mini-Reto Quiz</button>
+        <button id="btnTheme" title="Cambiar tema claro/oscuro">☀/🌙 Tema</button>
+      </div>
+    </header>
+
+    <!-- TAB 1: SIMULADOR -->
+    <section id="tab-simulador" class="container" style="padding:0;">
+      <div class="card controls">
+        <div class="control-group">
+          <button id="btnPlay" class="btn-primary">▶ Reproducir</button>
+          <button id="btnPrev">◀ Anterior</button>
+          <button id="btnNext">Siguiente ▶</button>
+          <button id="btnReset">↺ Reiniciar</button>
+          <span id="stepBadge" class="badge mono">Paso 1 / 12</span>
+        </div>
+        <div class="control-group">
+          <label class="toggle"><input id="chkSoloUnitarias" type="checkbox" /> Usar <code class="mono">--solo-unitarias</code></label>
+          <label class="toggle"><input id="chkSimularFallo" type="checkbox" /> Simular 1 fallo</label>
+          <select id="selSpeed" aria-label="Velocidad">
+            <option value="2200">0.5x Lento</option>
+            <option value="1300" selected>1x Normal</option>
+            <option value="650">2x Rápido</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <h2>Flujo de Ejecución Animado</h2>
+          <span class="muted">Haz clic en cualquier bloque para saltar directamente a ese paso</span>
+        </div>
+        <div id="flowDiagram" class="flow-grid"></div>
+      </div>
+
+      <div class="split">
+        <div class="card code-wrap">
+          <div class="panel-header">
+            <span class="mono">src/test/java/edu/nur/proyectos/TestRunner.java</span>
+            <span id="activeLines" class="mono" style="color:var(--primary);">Líneas 5, 12</span>
+          </div>
+          <div id="codeViewer" class="code-body mono"></div>
+        </div>
+
+        <div class="right-col">
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+              <span id="stepTag" class="badge badge-primary">Concepto</span>
+              <span id="stepMethod" class="muted mono">main()</span>
+            </div>
+            <h3 id="stepTitle"></h3>
+            <p id="stepDesc" class="muted" style="margin-top:6px;"></p>
+          </div>
+
+          <div class="card">
+            <h3 style="text-transform:uppercase; font-size:12px; color:var(--muted);">Inspector de Memoria (POO en vivo)</h3>
+            <div class="mem-grid">
+              <div class="mem-box"><div class="muted mono">args</div><div id="memArgs" class="mono" style="font-weight:700;">[]</div></div>
+              <div class="mem-box"><div class="muted mono">soloUnitarias</div><div id="memFlag" class="mono" style="font-weight:700;">false</div></div>
+            </div>
+            <div class="mem-box" style="margin-top:10px;">
+              <div style="display:flex; justify-content:space-between; font-size:12px;">
+                <span class="mono" style="font-weight:700;">resumen : ResumenEjecucion</span>
+                <span id="memExit" class="mono muted">exit: pendiente</span>
+              </div>
+              <div class="counters">
+                <div class="counter-card"><div class="muted">total</div><div id="cntTotal" class="counter-num mono">0</div></div>
+                <div class="counter-card"><div style="font-size:12px; color:var(--success);">aprobadas</div><div id="cntPass" class="counter-num mono" style="color:var(--success);">0</div></div>
+                <div class="counter-card"><div style="font-size:12px; color:var(--error);">fallidas</div><div id="cntFail" class="counter-num mono" style="color:var(--error);">0</div></div>
+              </div>
+              <div class="bar-track">
+                <div id="barPass" class="bar-pass" style="width:0%;"></div>
+                <div id="barFail" class="bar-fail" style="width:0%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card code-wrap" style="flex:1;">
+            <div class="panel-header">
+              <span class="mono">Consola (System.out)</span>
+              <span id="consoleStatus" class="mono muted">Pausado</span>
+            </div>
+            <div id="consoleOut" class="console-body mono"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: CONCEPTOS -->
+    <section id="tab-conceptos" class="hidden">
+      <div id="conceptsGrid" class="concepts-grid"></div>
+    </section>
+
+    <!-- TAB 3: QUIZ -->
+    <section id="tab-quiz" class="hidden">
+      <div class="card" style="display:flex; flex-direction:column; gap:14px;">
+        <div class="header" style="border-bottom:1px solid var(--border); padding-bottom:12px;">
+          <div>
+            <h2>Mini-Reto de Comprensión</h2>
+            <p class="muted">Pon a prueba lo aprendido sobre TestRunner.java y POO en Java.</p>
+          </div>
+          <div class="control-group">
+            <span id="quizScore" class="badge badge-primary">Puntaje: 0 / 4</span>
+            <button id="btnResetQuiz">Reiniciar Quiz</button>
+          </div>
+        </div>
+        <div id="quizContainer" style="display:flex; flex-direction:column; gap:12px;"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const JAVA_LINES = [
+      'package edu.nur.proyectos;',
+      '',
+      'import java.util.Map;',
+      '',
+      'public final class TestRunner {',
+      '',
+      '    private static final String FLAG_SOLO_UNITARIAS = "--solo-unitarias";',
+      '',
+      '    private TestRunner() {',
+      '    }',
+      '',
+      '    public static void main(String[] args) {',
+      '        boolean soloUnitarias = contieneFlagSoloUnitarias(args);',
+      '        System.out.println("SUITE DE PRUEBAS - PROYECTOS ACADÉMICOS");',
+      '        System.out.println("Modo: " + (soloUnitarias ? "SOLO UNITARIAS" : "UNITARIAS + MYSQL"));',
+      '',
+      '        ResumenEjecucion resumen = new ResumenEjecucion();',
+      '',
+      '        ejecutarSuite("DominioPooTest", new DominioPooTest().obtenerCasos(), resumen);',
+      '        ejecutarSuite("ServiciosTransaccionalesTest", new ServiciosTransaccionalesTest().obtenerCasos(), resumen);',
+      '',
+      '        if (!soloUnitarias) {',
+      '            ejecutarIntegracionMysql(resumen);',
+      '        } else {',
+      '            System.out.println("[SKIP] IntegracionMysqlTest omitida por " + FLAG_SOLO_UNITARIAS);',
+      '        }',
+      '',
+      '        System.out.printf("RESUMEN FINAL: %d/%d aprobadas (%d fallidas)%n",',
+      '                resumen.aprobadas, resumen.total, resumen.fallidas);',
+      '',
+      '        if (resumen.fallidas > 0) {',
+      '            System.exit(1);',
+      '        }',
+      '    }',
+      '',
+      '    private static boolean contieneFlagSoloUnitarias(String[] args) {',
+      '        if (args == null) return false;',
+      '        for (String arg : args) {',
+      '            if (FLAG_SOLO_UNITARIAS.equalsIgnoreCase(arg)) return true;',
+      '        }',
+      '        return false;',
+      '    }',
+      '',
+      '    private static void ejecutarIntegracionMysql(ResumenEjecucion resumen) {',
+      '        try {',
+      '            IntegracionMysqlTest suite = new IntegracionMysqlTest();',
+      '            ejecutarSuite("IntegracionMysqlTest", suite.obtenerCasos(), resumen);',
+      '        } catch (Throwable ex) {',
+      '            resumen.total++; resumen.fallidas++;',
+      '            System.out.printf("[FAIL] IntegracionMysqlTest :: Init -> %s%n", ex.getMessage());',
+      '        }',
+      '    }',
+      '',
+      '    private static void ejecutarSuite(String nombre, Map<String, Runnable> casos, ResumenEjecucion res) {',
+      '        for (Map.Entry<String, Runnable> entrada : casos.entrySet()) {',
+      '            res.total++;',
+      '            try {',
+      '                entrada.getValue().run();',
+      '                res.aprobadas++;',
+      '                System.out.printf("[PASS] %s :: %s%n", nombre, entrada.getKey());',
+      '            } catch (Throwable ex) {',
+      '                res.fallidas++;',
+      '                System.out.printf("[FAIL] %s :: %s -> %s%n", nombre, entrada.getKey(), ex.getMessage());',
+      '            }',
+      '        }',
+      '    }',
+      '',
+      '    private static final class ResumenEjecucion {',
+      '        private int total, aprobadas, fallidas;',
+      '    }',
+      '}'
+    ];
+
+    const FLOW_NODES = [
+      { id: 'start', label: '1. main(args)', sub: 'Entrada JVM', jump: 0 },
+      { id: 'flag', label: '2. Leer Flag', sub: '--solo-unitarias', jump: 1 },
+      { id: 'resumen', label: '3. Resumen', sub: 'new ResumenEjecucion()', jump: 3 },
+      { id: 'dominio', label: '4. DominioPoo', sub: '7 casos POO', jump: 4 },
+      { id: 'servicios', label: '5. Servicios', sub: '5 casos Fakes/DIP', jump: 6 },
+      { id: 'branch', label: '6. Decisión BD', sub: 'if (!soloUnitarias)', jump: 8 },
+      { id: 'mysql', label: '7. MySQL JDBC', sub: '5 casos / SKIP', jump: 9 },
+      { id: 'exit', label: '8. Cierre', sub: 'exit(0 ó 1)', jump: 11 }
+    ];
+
+    const CONCEPTS = [
+      { badge: 'POO · Diseño', title: 'public final class + constructor privado', code: 'public final class TestRunner {\n    private TestRunner() {}\n}', text: 'Evita herencia (final) e instanciación innecesaria. TestRunner es únicamente un orquestador estático de pruebas.' },
+      { badge: 'Java Funcional', title: 'Map<String, Runnable> + Method References', code: 'casos.put("Herencia", this::probarHerencia);\nentrada.getValue().run();', text: 'Runnable encapsula cualquier prueba ejecutable. Así ejecutarSuite() corre distintas suites sin modificar su código (principio OCP).' },
+      { badge: 'Excepciones', title: '¿Por qué catch (Throwable)?', code: 'try {\n    entrada.getValue().run();\n} catch (Throwable ex) { ... }', text: 'AssertUtils lanza AssertionError, que hereda de Error y no de Exception. Capturar Throwable aísla cada fallo para continuar con el resto.' },
+      { badge: 'Encapsulamiento', title: 'Clase interna estática ResumenEjecucion', code: 'private static final class ResumenEjecucion {\n    private int total, aprobadas, fallidas;\n}', text: 'Agrupa los 3 contadores en un objeto local pasado entre métodos, evitando variables globales estáticas.' },
+      { badge: 'Código Defensivo', title: 'Comparación segura contra null', code: 'if (args == null) return false;\nFLAG_SOLO_UNITARIAS.equalsIgnoreCase(arg)', text: 'Usar la constante a la izquierda de equalsIgnoreCase() impide un NullPointerException si arg fuera null.' },
+      { badge: 'Automatización', title: 'Código de salida System.exit(1)', code: 'if (resumen.fallidas > 0) {\n    System.exit(1);\n}', text: 'Informa al sistema operativo, IntelliJ o pipelines CI que la suite falló (código != 0) o aprobó (código 0).' }
+    ];
+
+    const QUIZ = [
+      { q: '1. ¿Por qué ejecutarSuite() captura Throwable en vez de Exception?', opts: ['Porque Runnable solo lanza Throwable', 'Porque AssertionError hereda de Error y debe capturarse para no abortar el resto', 'Porque ahorra memoria'], ans: 1, exp: 'Correcto: AssertionError extiende java.lang.Error; atrapar Throwable permite registrar el fallo y continuar con las demás pruebas.' },
+      { q: '2. ¿Qué permite usar Map<String, Runnable> para registrar los casos?', opts: ['Ejecutar cualquier prueba de forma uniforme llamando .run() sin acoplarse a cada clase', 'Crear hilos paralelos automáticamente', 'Generar tablas en MySQL'], ans: 0, exp: 'Exacto: aplica el principio Abierto/Cerrado (OCP), permitiendo añadir nuevas suites sin tocar ejecutarSuite().' },
+      { q: '3. ¿Qué pasa si ejecutas TestRunner con --solo-unitarias?', opts: ['Solo corre IntegracionMysqlTest', 'Se ejecutan las 12 pruebas unitarias y se omite MySQL mostrando [SKIP]', 'Falla con código 1'], ans: 1, exp: '¡Bien! Permite verificar POO y servicios en memoria rápidamente aunque MySQL no esté encendido.' },
+      { q: '4. ¿Qué indica System.exit(1) al final de main()?', opts: ['Éxito total', 'Que al menos una prueba falló (error de proceso)', 'Que se ejecutó solo una prueba'], ans: 1, exp: 'Correcto: en informática, 0 = éxito y distinto de 0 = fallo del proceso.' }
+    ];
+
+    function buildSteps(soloUnitarias, simularFallo) {
+      const argsText = soloUnitarias ? '["--solo-unitarias"]' : '[]';
+      const modeText = soloUnitarias ? 'SOLO UNITARIAS' : 'UNITARIAS + MYSQL';
+      const finalTotal = soloUnitarias ? 12 : 17;
+      const finalFail = simularFallo ? 1 : 0;
+      const finalPass = finalTotal - finalFail;
+      return [
+        { node:'start', lines:[5,9,10,12], tag:'Entry Point', method:'main(String[] args)', title:'Inicio en main() y clase final utilitaria', desc:'La JVM arranca en main(). TestRunner es final y tiene constructor privado para impedir instancias innecesarias o herencia.', total:0, pass:0, fail:0, exit:'pendiente', console:['> java edu.nur.proyectos.TestRunner ' + (soloUnitarias ? '--solo-unitarias' : '')] },
+        { node:'flag', lines:[13,36,37,38,39,41], tag:'Cláusula de Guarda', method:'contieneFlagSoloUnitarias(args)', title:'Lectura segura del argumento --solo-unitarias', desc:'Verifica si args es null y recorre los argumentos comparando sin distinguir mayúsculas. Resultado: soloUnitarias = ' + soloUnitarias + '.', total:0, pass:0, fail:0, exit:'pendiente', console:[] },
+        { node:'flag', lines:[14,15], tag:'Operador Ternario', method:'main()', title:'Impresión del encabezado de la suite', desc:'Muestra el modo activo evaluando (soloUnitarias ? "SOLO UNITARIAS" : "UNITARIAS + MYSQL").', total:0, pass:0, fail:0, exit:'pendiente', console:['=========================================','  SUITE DE PRUEBAS - PROYECTOS ACADÉMICOS','  Modo: ' + modeText,'========================================='] },
+        { node:'resumen', lines:[17,68,69,70], tag:'Encapsulamiento', method:'new ResumenEjecucion()', title:'Instanciación del acumulador ResumenEjecucion', desc:'Crea un objeto privado en memoria para llevar total, aprobadas y fallidas durante toda la ejecución.', total:0, pass:0, fail:0, exit:'pendiente', console:[] },
+        { node:'dominio', lines:[19,54,55,56], tag:'Map<String, Runnable>', method:'ejecutarSuite("DominioPooTest")', title:'Ejecución polimórfica de DominioPooTest', desc:'Itera el Map<String, Runnable> de DominioPooTest e invoca entrada.getValue().run() para cada caso de herencia, encapsulamiento y polimorfismo.', total:3, pass:3, fail:0, exit:'pendiente', console:['--- DominioPooTest ---','[PASS] DominioPooTest :: Herencia y polimorfismo en List<Persona>','[PASS] DominioPooTest :: Persona rechaza email inválido','[PASS] DominioPooTest :: Estudiante valida semestre 1..14'] },
+        { node:'dominio', lines:[57,58,59,60], tag:'Aserciones en verde', method:'entrada.getValue().run()', title:'DominioPooTest completa sus 7 pruebas', desc:'Ninguna aserción lanza AssertionError; el bloque try incrementa resumen.aprobadas hasta 7.', total:7, pass:7, fail:0, exit:'pendiente', console:['[PASS] DominioPooTest :: Proyecto valida fechas y nota','[PASS] DominioPooTest :: Entrega valida fase 1..6','[PASS] DominioPooTest :: Evaluacion calcula aporte ponderado','[PASS] DominioPooTest :: AreaTematica raíz vs subárea'] },
+        { node:'servicios', lines:[20,54,55,57,58], tag:'DIP · Fakes en Memoria', method:'ejecutarSuite("ServiciosTransaccionalesTest")', title:'Pruebas de servicios desacoplados de MySQL', desc:'Gracias a las interfaces de repositorio (DIP), los servicios se prueban con repositorios fake en memoria.', total:10, pass:10, fail:0, exit:'pendiente', console:['--- ServiciosTransaccionalesTest ---','[PASS] Servicios :: ProyectoService commit transaccional','[PASS] Servicios :: Rechaza proyecto sin tutor o >2 estudiantes','[PASS] Servicios :: Bloquea estado terminal'] },
+        { node:'servicios', lines: simularFallo ? [57,58,61,62,63] : [57,58,59,60], tag: simularFallo ? 'catch (Throwable)' : 'Polimorfismo OCP', method:'ejecutarSuite("ServiciosTransaccionalesTest")', title: simularFallo ? 'Fallo atrapado por catch (Throwable) sin abortar' : 'ServiciosTransaccionalesTest aprueba 5/5 (12/12)', desc: simularFallo ? 'AssertUtils lanzó AssertionError. catch(Throwable) lo captura, suma fallidas=1, imprime [FAIL] y permite que el programa continúe.' : 'EvaluacionService recalcula notaFinal y ReporteService ejecuta los 4 reportes polimórficamente.', total:12, pass: simularFallo ? 11 : 12, fail: finalFail, exit:'pendiente', console: simularFallo ? ['[FAIL] Servicios :: EvaluacionService recalcula notaFinal -> Esperado <89.00> pero fue <85.00>','[PASS] Servicios :: ReporteService ejecuta 4 reportes (OCP/LSP)'] : ['[PASS] Servicios :: EvaluacionService recalcula notaFinal','[PASS] Servicios :: ReporteService ejecuta 4 reportes (OCP/LSP)'] },
+        { node:'branch', lines: soloUnitarias ? [22,24,25] : [22,23], tag:'Control de Flujo', method:'main()', title: soloUnitarias ? 'Rama ELSE: omite integración MySQL' : 'Rama IF: entra a integración MySQL 8.4', desc: soloUnitarias ? 'Como soloUnitarias es true, imprime [SKIP] y salta las pruebas JDBC.' : 'Como soloUnitarias es false, llama a ejecutarIntegracionMysql(resumen).', total:12, pass: simularFallo ? 11 : 12, fail: finalFail, exit:'pendiente', console: soloUnitarias ? ['[SKIP] IntegracionMysqlTest omitida por --solo-unitarias'] : [] },
+        { node:'mysql', lines: soloUnitarias ? [24,25] : [44,45,46,47], tag: soloUnitarias ? 'SKIP' : 'Integración JDBC Real', method: soloUnitarias ? 'main()' : 'ejecutarIntegracionMysql()', title: soloUnitarias ? 'Sin conexión a MySQL en este modo' : '5 pruebas reales en MySQL 8.4 (incluye ROLLBACK ACID)', desc: soloUnitarias ? 'Los contadores quedan en 12 pruebas unitarias.' : 'Verifica motor 8.4, catálogos, participantes polimórficos, 4 reportes reales y rollback ACID sin alterar datos seed.', total: finalTotal, pass: finalPass, fail: finalFail, exit:'pendiente', console: soloUnitarias ? [] : ['--- IntegracionMysqlTest ---','[PASS] MySQL :: Diagnóstico motor 8.4','[PASS] MySQL :: Catálogos 12 áreas (3 niveles)','[PASS] MySQL :: Participantes polimórficos PRY-2026-001','[PASS] MySQL :: 4 reportes complejos reales','[PASS] MySQL :: Rollback transaccional ACID'] },
+        { node:'exit', lines:[28,29], tag:'Salida Formateada', method:'System.out.printf', title:'Impresión del resumen final consolidado', desc:'Muestra el total de aprobadas y fallidas leídas desde ResumenEjecucion.', total: finalTotal, pass: finalPass, fail: finalFail, exit:'pendiente', console:['=========================================',`  RESUMEN FINAL: ${finalPass}/${finalTotal} aprobadas (${finalFail} fallidas)`,'========================================='] },
+        { node:'exit', lines:[31,32,33], tag:'Código de Salida', method:'System.exit', title: simularFallo ? 'Termina con System.exit(1) (FALLO)' : 'Termina con código 0 (ÉXITO)', desc: simularFallo ? 'Al haber fallidas > 0, devuelve código 1 al sistema operativo / IntelliJ.' : 'Al haber 0 fallidas, finaliza limpiamente con código 0.', total: finalTotal, pass: finalPass, fail: finalFail, exit: simularFallo ? '1 (FALLO)' : '0 (ÉXITO)', console:[simularFallo ? '> Proceso finalizado con código 1 (FALLO)' : '> Proceso finalizado con código 0 (ÉXITO)'] }
+      ].map(s => ({ ...s, argsText, soloUnitarias }));
+    }
+
+    const state = { idx: 0, solo: false, fail: false, playing: false, timer: null, steps: [], answers: {} };
+
+    function rebuild(i = 0) {
+      stop();
+      state.steps = buildSteps(state.solo, state.fail);
+      state.idx = Math.max(0, Math.min(i, state.steps.length - 1));
+      render();
+    }
+
+    function render() {
+      const s = state.steps[state.idx];
+      document.getElementById('stepBadge').textContent = `Paso ${state.idx + 1} / ${state.steps.length}`;
+      document.getElementById('stepTag').textContent = s.tag;
+      document.getElementById('stepMethod').textContent = s.method;
+      document.getElementById('stepTitle').textContent = s.title;
+      document.getElementById('stepDesc').textContent = s.desc;
+      document.getElementById('activeLines').textContent = 'Líneas ' + s.lines.join(', ');
+      document.getElementById('memArgs').textContent = s.argsText;
+      document.getElementById('memFlag').textContent = String(s.soloUnitarias);
+      document.getElementById('cntTotal').textContent = s.total;
+      document.getElementById('cntPass').textContent = s.pass;
+      document.getElementById('cntFail').textContent = s.fail;
+      document.getElementById('memExit').textContent = 'exit: ' + s.exit;
+
+      const max = state.solo ? 12 : 17;
+      document.getElementById('barPass').style.width = ((s.pass / max) * 100) + '%';
+      document.getElementById('barFail').style.width = ((s.fail / max) * 100) + '%';
+
+      const set = new Set(s.lines);
+      const cv = document.getElementById('codeViewer');
+      cv.innerHTML = JAVA_LINES.map((l, i) => {
+        const n = i + 1;
+        const safe = l.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        return `<div id="cl-${n}" class="code-line ${set.has(n) ? 'active' : ''}"><span class="ln">${n}</span><span>${safe || ' '}</span></div>`;
+      }).join('');
+      const el = document.getElementById('cl-' + s.lines[0]);
+      if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+
+      const activePos = FLOW_NODES.findIndex(n => n.id === s.node);
+      const fd = document.getElementById('flowDiagram');
+      fd.innerHTML = FLOW_NODES.map((n, i) => {
+        let cls = '', st = '<span class="muted">Pendiente</span>';
+        if (i === activePos) { cls = 'node-active'; st = '<span style="color:var(--primary);font-weight:700;">● Activo</span>'; }
+        else if (i < activePos) {
+          if (n.id === 'mysql' && state.solo) { cls = 'node-skip'; st = '<span style="color:var(--warning);font-weight:700;">⏭ SKIP</span>'; }
+          else if (n.id === 'servicios' && state.fail) { cls = 'node-fail'; st = '<span style="color:var(--error);font-weight:700;">⚠ 1 FAIL</span>'; }
+          else { cls = 'node-done'; st = '<span style="color:var(--success);font-weight:700;">✓ Listo</span>'; }
+        }
+        return `<button class="flow-node ${cls}" data-jump="${n.jump}">
+          <span style="font-size:12.5px;font-weight:700;">${n.label}</span>
+          <span class="mono muted" style="font-size:11.5px;">${n.sub}</span>
+          <span style="font-size:11.5px;margin-top:4px;">${st}</span>
+        </button>`;
+      }).join('');
+      fd.querySelectorAll('.flow-node').forEach(b => b.addEventListener('click', () => { stop(); state.idx = Number(b.dataset.jump); render(); }));
+
+      const outLines = [];
+      for (let i = 0; i <= state.idx; i++) outLines.push(...state.steps[i].console);
+      const co = document.getElementById('consoleOut');
+      co.innerHTML = outLines.map(l => {
+        const safe = l.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        if (l.startsWith('[PASS]')) return `<div class="c-pass">${safe}</div>`;
+        if (l.startsWith('[FAIL]') || l.includes('(FALLO)')) return `<div class="c-fail">${safe}</div>`;
+        if (l.startsWith('[SKIP]')) return `<div class="c-skip">${safe}</div>`;
+        if (l.startsWith('---')) return `<div class="c-head">${safe}</div>`;
+        return `<div>${safe}</div>`;
+      }).join('');
+      co.scrollTop = co.scrollHeight;
+      document.getElementById('consoleStatus').textContent = state.playing ? 'Ejecutando...' : (state.idx === state.steps.length - 1 ? 'Finalizado' : 'Pausado');
+      document.getElementById('btnPrev').disabled = state.idx === 0;
+      document.getElementById('btnNext').disabled = state.idx === state.steps.length - 1;
+    }
+
+    function playToggle() {
+      if (state.playing) { stop(); return; }
+      if (state.idx >= state.steps.length - 1) state.idx = 0;
+      state.playing = true;
+      document.getElementById('btnPlay').textContent = '⏸ Pausar';
+      render();
+      state.timer = setInterval(() => {
+        if (state.idx < state.steps.length - 1) { state.idx++; render(); }
+        else stop();
+      }, Number(document.getElementById('selSpeed').value));
+    }
+
+    function stop() {
+      state.playing = false;
+      if (state.timer) { clearInterval(state.timer); state.timer = null; }
+      document.getElementById('btnPlay').textContent = '▶ Reproducir';
+    }
+
+    function renderConcepts() {
+      document.getElementById('conceptsGrid').innerHTML = CONCEPTS.map(c => `
+        <article class="card">
+          <span class="badge badge-primary">${c.badge}</span>
+          <h3 style="margin-top:10px;">${c.title}</h3>
+          <pre class="concept-code mono">${c.code.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</pre>
+          <p class="muted">${c.text}</p>
+        </article>`).join('');
+    }
+
+    function renderQuiz() {
+      const qc = document.getElementById('quizContainer');
+      qc.innerHTML = QUIZ.map((q, qi) => {
+        const p = state.answers[qi];
+        const done = p !== undefined;
+        return `<div class="quiz-item">
+          <div style="font-weight:700;font-size:13.5px;">${q.q}</div>
+          ${q.opts.map((o, oi) => {
+            let cls = '';
+            if (done && oi === q.ans) cls = 'node-done';
+            else if (done && oi === p && p !== q.ans) cls = 'node-fail';
+            return `<button class="quiz-opt ${cls}" data-q="${qi}" data-o="${oi}">${String.fromCharCode(65+oi)}) ${o}</button>`;
+          }).join('')}
+          ${done ? `<div class="quiz-fb">${p === q.ans ? '✅ ' : '❌ '}${q.exp}</div>` : ''}
+        </div>`;
+      }).join('');
+      let score = 0;
+      QUIZ.forEach((q, i) => { if (state.answers[i] === q.ans) score++; });
+      document.getElementById('quizScore').textContent = `Puntaje: ${score} / ${QUIZ.length}`;
+      qc.querySelectorAll('.quiz-opt').forEach(b => b.addEventListener('click', () => { state.answers[Number(b.dataset.q)] = Number(b.dataset.o); renderQuiz(); }));
+    }
+
+    document.getElementById('btnPlay').addEventListener('click', playToggle);
+    document.getElementById('btnPrev').addEventListener('click', () => { stop(); if (state.idx > 0) { state.idx--; render(); } });
+    document.getElementById('btnNext').addEventListener('click', () => { stop(); if (state.idx < state.steps.length - 1) { state.idx++; render(); } });
+    document.getElementById('btnReset').addEventListener('click', () => { stop(); state.idx = 0; render(); });
+    document.getElementById('chkSoloUnitarias').addEventListener('change', e => { state.solo = e.target.checked; rebuild(0); });
+    document.getElementById('chkSimularFallo').addEventListener('change', e => { state.fail = e.target.checked; rebuild(0); });
+    document.getElementById('selSpeed').addEventListener('change', () => { if (state.playing) { stop(); playToggle(); } });
+    document.getElementById('btnResetQuiz').addEventListener('click', () => { state.answers = {}; renderQuiz(); });
+    document.getElementById('btnTheme').addEventListener('click', () => document.body.classList.toggle('light'));
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('btn-primary'));
+      btn.classList.add('btn-primary');
+      ['simulador','conceptos','quiz'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== btn.dataset.tab));
+    }));
+
+    renderConcepts();
+    renderQuiz();
+    rebuild(0);
+  </script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+# Plantilla de configuración de conexión MySQL (copiar a resources/db.properties)
+db.url=jdbc:mysql://localhost:3306/control_proyectos_academicos?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/La_Paz
+db.user=root
+db.password=CAMBIAR_CONTRASENA

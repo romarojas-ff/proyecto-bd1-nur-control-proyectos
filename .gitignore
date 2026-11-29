@@ -1,0 +1,16 @@
+# Compilados Java y archivos temporales
+out/
+*.class
+*.log
+
+# Configuración local con credenciales reales
+resources/db.properties
+
+# Respaldos locales de MySQL
+backups/*.sql
+
+# Archivos privados de usuario en IntelliJ IDEA (se conservan .iml y config compartida de .idea/)
+.idea/workspace.xml
+.idea/usage.statistics.xml
+.idea/shelf/
+.idea/tasks.xml
